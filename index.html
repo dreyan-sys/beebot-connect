@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,11 +30,8 @@
             </div>
         </div>
 
-        <!-- NAVIGATION: CAMERA REMOVED -->
         <nav>
             <a href="#" class="active">🏠 Dashboard</a>
-            <a href="#analytics">📊 Analytics</a>
-            <a href="#history">📈 History</a>
             <a href="#alerts">🔔 Alerts</a>
         </nav>
 
@@ -63,8 +61,15 @@
 
         <!-- WELCOME -->
         <section class="welcome">
-            <h1>Welcome to BeeBot Connect! 🐝</h1>
-            <p>Monitor your beehive conditions in real time.</p>
+            <div>
+                <h1>Welcome to BeeBot Connect! 🐝</h1>
+                <p>Monitor your beehive conditions in real time.</p>
+            </div>
+
+            <div class="updated">
+                LAST UPDATED
+                <strong id="lastUpdated">Waiting for data...</strong>
+            </div>
         </section>
 
 
@@ -134,7 +139,7 @@
 
             <div class="section-heading">
                 <h2>Live Sensor Readings</h2>
-                <span id="lastUpdated">Waiting for data...</span>
+                <small>REAL-TIME MONITORING</small>
             </div>
 
             <div class="sensor-grid">
@@ -142,7 +147,7 @@
                 <!-- INSIDE TEMPERATURE -->
                 <div class="sensor-card">
                     <div class="sensor-icon">🌡️</div>
-                    <h3>Inside Temperature</h3>
+                    <small>INSIDE TEMPERATURE</small>
 
                     <div class="reading">
                         <strong id="insideTemp">--</strong>
@@ -154,7 +159,7 @@
                 <!-- OUTSIDE TEMPERATURE -->
                 <div class="sensor-card">
                     <div class="sensor-icon">☀️</div>
-                    <h3>Outside Temperature</h3>
+                    <small>OUTSIDE TEMPERATURE</small>
 
                     <div class="reading">
                         <strong id="outsideTemp">--</strong>
@@ -166,7 +171,7 @@
                 <!-- INSIDE HUMIDITY -->
                 <div class="sensor-card">
                     <div class="sensor-icon">💧</div>
-                    <h3>Inside Humidity</h3>
+                    <small>INSIDE HUMIDITY</small>
 
                     <div class="reading">
                         <strong id="insideHumidity">--</strong>
@@ -178,7 +183,7 @@
                 <!-- OUTSIDE HUMIDITY -->
                 <div class="sensor-card">
                     <div class="sensor-icon">🌧️</div>
-                    <h3>Outside Humidity</h3>
+                    <small>OUTSIDE HUMIDITY</small>
 
                     <div class="reading">
                         <strong id="outsideHumidity">--</strong>
@@ -190,7 +195,7 @@
                 <!-- HIVE WEIGHT -->
                 <div class="sensor-card">
                     <div class="sensor-icon">⚖️</div>
-                    <h3>Hive Weight</h3>
+                    <small>HIVE WEIGHT</small>
 
                     <div class="reading">
                         <strong id="weight">--</strong>
@@ -202,7 +207,7 @@
                 <!-- SOUND LEVEL -->
                 <div class="sensor-card">
                     <div class="sensor-icon">🔊</div>
-                    <h3>Sound Level</h3>
+                    <small>SOUND LEVEL</small>
 
                     <div class="reading">
                         <strong id="soundDb">--</strong>
@@ -235,7 +240,7 @@
             </div>
 
 
-            <!-- DEVICE STATUS -->
+            <!-- DEVICE INFORMATION -->
             <div class="panel">
 
                 <h3>Device Information</h3>
@@ -260,55 +265,51 @@
         </section>
 
 
-        <!-- ANALYTICS -->
-        <section class="panel" id="analytics">
-
-            <h3>Analytics</h3>
-
-            <p>
-                Sensor graphs and historical analysis
-                will be added here.
-            </p>
-
-        </section>
-
-
-        <!-- HISTORY -->
-        <section class="panel" id="history">
-
-            <h3>History</h3>
-
-            <p>
-                Historical hive readings will be displayed here.
-            </p>
-
-        </section>
-
-
         <!-- ALERTS -->
-        
-<section class="panel" id="alerts">
-    <h3>🔔 BeeBot Alerts</h3>
+        <section class="panel" id="alerts">
 
-    <div class="alert-controls">
-        <button id="enableNotifications" type="button">
-            Enable Browser Notifications
-        </button>
-        <p id="notificationStatus" aria-live="polite">
-            Notifications are not enabled.
-        </p>
-    </div>
+            <div class="panel-heading">
+                <div>
+                    <small>MONITORING SYSTEM</small>
+                    <h3>🔔 BeeBot Alerts</h3>
+                </div>
+            </div>
 
-    <div class="alert-summary">
-        <strong id="alertCount">0</strong>
-        <span>Active Alerts</span>
-    </div>
+            <!-- NOTIFICATION SETTINGS -->
+            <div class="alert-controls">
 
-    <div id="alertList" aria-live="polite">
-        <p>No alerts yet. BeeBot is waiting for sensor data.</p>
-    </div>
-</section>
+                <button
+                    id="enableNotifications"
+                    type="button"
+                >
+                    Enable Browser Notifications
+                </button>
 
+                <p
+                    id="notificationStatus"
+                    aria-live="polite"
+                >
+                    Notifications are not enabled.
+                </p>
+
+            </div>
+
+            <!-- ALERT COUNTER -->
+            <div class="alert-summary">
+                <strong id="alertCount">0</strong>
+                <span>Active Alerts</span>
+            </div>
+
+            <!-- ALERT LIST -->
+            <div id="alertList" aria-live="polite">
+
+                <p class="empty-alert-message">
+                    No alerts yet. BeeBot is waiting for sensor data.
+                </p>
+
+            </div>
+
+        </section>
 
 
         <!-- FOOTER -->
