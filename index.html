@@ -286,15 +286,29 @@
 
 
         <!-- ALERTS -->
-        <section class="panel" id="alerts">
+        
+<section class="panel" id="alerts">
+    <h3>🔔 BeeBot Alerts</h3>
 
-            <h3>Alerts</h3>
+    <div class="alert-controls">
+        <button id="enableNotifications" type="button">
+            Enable Browser Notifications
+        </button>
+        <p id="notificationStatus" aria-live="polite">
+            Notifications are not enabled.
+        </p>
+    </div>
 
-            <p>
-                Beehive alerts will be displayed here.
-            </p>
+    <div class="alert-summary">
+        <strong id="alertCount">0</strong>
+        <span>Active Alerts</span>
+    </div>
 
-        </section>
+    <div id="alertList" aria-live="polite">
+        <p>No alerts yet. BeeBot is waiting for sensor data.</p>
+    </div>
+</section>
+
 
 
         <!-- FOOTER -->
