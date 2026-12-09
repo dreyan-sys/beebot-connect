@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,7 +12,6 @@
 
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="styles.css">
-
 </head>
 
 <body>
@@ -29,12 +29,12 @@
             </div>
         </div>
 
+        <!-- NAVIGATION: CAMERA REMOVED -->
         <nav>
             <a href="#" class="active">🏠 Dashboard</a>
             <a href="#analytics">📊 Analytics</a>
             <a href="#history">📈 History</a>
             <a href="#alerts">🔔 Alerts</a>
-            <a href="#camera">📷 Camera</a>
         </nav>
 
         <div class="sidebar-status">
@@ -143,6 +143,7 @@
                 <div class="sensor-card">
                     <div class="sensor-icon">🌡️</div>
                     <h3>Inside Temperature</h3>
+
                     <div class="reading">
                         <strong id="insideTemp">--</strong>
                         <span>°C</span>
@@ -154,6 +155,7 @@
                 <div class="sensor-card">
                     <div class="sensor-icon">☀️</div>
                     <h3>Outside Temperature</h3>
+
                     <div class="reading">
                         <strong id="outsideTemp">--</strong>
                         <span>°C</span>
@@ -165,6 +167,7 @@
                 <div class="sensor-card">
                     <div class="sensor-icon">💧</div>
                     <h3>Inside Humidity</h3>
+
                     <div class="reading">
                         <strong id="insideHumidity">--</strong>
                         <span>%</span>
@@ -176,6 +179,7 @@
                 <div class="sensor-card">
                     <div class="sensor-icon">🌧️</div>
                     <h3>Outside Humidity</h3>
+
                     <div class="reading">
                         <strong id="outsideHumidity">--</strong>
                         <span>%</span>
@@ -187,6 +191,7 @@
                 <div class="sensor-card">
                     <div class="sensor-icon">⚖️</div>
                     <h3>Hive Weight</h3>
+
                     <div class="reading">
                         <strong id="weight">--</strong>
                         <span>kg</span>
@@ -198,10 +203,12 @@
                 <div class="sensor-card">
                     <div class="sensor-icon">🔊</div>
                     <h3>Sound Level</h3>
+
                     <div class="reading">
                         <strong id="soundDb">--</strong>
                         <span>dBFS</span>
                     </div>
+
                     <p id="soundState">Waiting...</p>
                 </div>
 
@@ -253,31 +260,49 @@
         </section>
 
 
-        <!-- FUTURE SECTIONS -->
+        <!-- ANALYTICS -->
         <section class="panel" id="analytics">
+
             <h3>Analytics</h3>
-            <p>Sensor graphs and historical analysis will be added here.</p>
+
+            <p>
+                Sensor graphs and historical analysis
+                will be added here.
+            </p>
+
         </section>
 
+
+        <!-- HISTORY -->
         <section class="panel" id="history">
+
             <h3>History</h3>
-            <p>Historical hive readings will be displayed here.</p>
+
+            <p>
+                Historical hive readings will be displayed here.
+            </p>
+
         </section>
 
+
+        <!-- ALERTS -->
         <section class="panel" id="alerts">
-            <h3>Alerts</h3>
-            <p>Beehive alerts will be displayed here.</p>
-        </section>
 
-        <section class="panel" id="camera">
-            <h3>Live Camera</h3>
-            <p>ESP32-CAM integration will be added here.</p>
+            <h3>Alerts</h3>
+
+            <p>
+                Beehive alerts will be displayed here.
+            </p>
+
         </section>
 
 
         <!-- FOOTER -->
         <footer>
-            <p>BeeBot Connect | Smart Sustainable Beehive Monitoring</p>
+            <p>
+                BeeBot Connect |
+                Smart Sustainable Beehive Monitoring
+            </p>
         </footer>
 
     </main>
