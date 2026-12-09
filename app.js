@@ -113,6 +113,167 @@ function updateConnectionStatus(connected, message = "") {
     );
 }
 
+// =====================================================
+// BEEBOT ALERT SYSTEM
+// =====================================================
+
+const alertList = document.getElementById("alertList");
+const alertCount = document.getElementById("alertCount");
+const notificationButton =
+    document.getElementById("enableNotifications");
+const notificationStatus =
+    document.getElementById("notificationStatus");
+
+let activeAlerts = {};
+let lastSensorUpdate = 0;
+let offlineAlertActive = false;
+
+function addAlert(title, message, severity = "warning", active = true) {
+    if (!alertList) return;
+
+    const item = document.createElement("div");
+    item.className = "beebot-alert " + severity;
+
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+
+    const description = document.createElement("p");
+    description.textContent = message;
+
+    const time = document.createElement("small");
+    time.textContent = new Date().toLocaleString();
+
+    item.append(heading, description, time);
+
+    if (!active) {
+        item.classList.add("resolved");
+    }
+
+    alertList.prepend(item);
+
+    // Keep the latest 30 alert entries
+    while (alertList.children.length > 30) {
+        alertList.removeChild(alertList.lastChild);
+    }
+
+    updateAlertCount();
+}
+
+function updateAlertCount() {
+    if (alertCount) {
+        alertCount.textContent = Object.values(activeAlerts)
+            .filter(Boolean).length;
+    }
+}
+
+function setAlert(key, condition, title, message, severity = "warning") {
+    const wasActive = !!activeAlerts[key];
+
+    if (condition && !wasActive) {
+        activeAlerts[key] = true;
+
+        addAlert(title, message, severity, true);
+        sendBrowserNotification(title, message);
+
+    } else if (!condition && wasActive) {
+        activeAlerts[key] = false;
+
+        addAlert(
+            title + " — Resolved",
+            "The condition has returned to normal.",
+            "success",
+            false
+        );
+    }
+
+    updateAlertCount();
+}
+
+// Request notification permission from the user's click
+if (notificationButton) {
+    notificationButton.addEventListener("click", async () => {
+        if (!("Notification" in window)) {
+            notificationStatus.textContent =
+                "This browser does not support notifications.";
+            return;
+        }
+
+        try {
+            const permission = await Notification.requestPermission();
+
+            if (permission === "granted") {
+                notificationStatus.textContent =
+                    "Browser notifications enabled!";
+            } else {
+                notificationStatus.textContent =
+                    "Notifications were not permitted. Check browser settings.";
+            }
+        } catch (error) {
+            notificationStatus.textContent =
+                "Unable to enable notifications.";
+            console.error(error);
+        }
+    });
+}
+
+// Send a notification when an alert is triggered
+function sendBrowserNotification(title, message) {
+    if (!("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;
+
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.ready
+            .then(registration => {
+                return registration.showNotification(title, {
+                    body: message,
+                    icon: "./icons/beebot-192.png",
+                    badge: "./icons/beebot-192.png",
+                    tag: title,
+                    renotify: false
+                });
+            })
+            .catch(error => {
+                console.error("Notification error:", error);
+            });
+    } else {
+        new Notification(title, { body: message });
+    }
+}
+
+// Check whether Firebase data has stopped updating
+setInterval(() => {
+    if (!lastSensorUpdate) return;
+
+    const offline = Date.now() - lastSensorUpdate > 15000;
+
+    if (offline && !offlineAlertActive) {
+        offlineAlertActive = true;
+        updateConnectionStatus(false, "No recent sensor data");
+        updateText("deviceStatus", "Offline");
+
+        setAlert(
+            "offline",
+            true,
+            "BeeBot Offline",
+            "No new sensor data received for 15 seconds.",
+            "danger"
+        );
+
+    } else if (!offline && offlineAlertActive) {
+        offlineAlertActive = false;
+        updateConnectionStatus(true, "Connected to Firebase");
+        updateText("deviceStatus", "Data received");
+
+        setAlert(
+            "offline",
+            false,
+            "BeeBot Offline",
+            "",
+            "danger"
+        );
+    }
+}, 5000);
+
 
 // =====================================================
 // 5. UPDATE SENSOR READINGS
