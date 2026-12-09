@@ -1,5 +1,6 @@
+
 // =====================================================
-// BEEBOT CONNECT - FIREBASE INTEGRATION
+// BEEBOT CONNECT - FIREBASE INTEGRATION + ALERTS
 // =====================================================
 
 import { initializeApp } from
@@ -22,7 +23,6 @@ import {
 
 // =====================================================
 // 1. FIREBASE CONFIGURATION
-// Replace the placeholders with your existing web config.
 // =====================================================
 
 const firebaseConfig = {
@@ -39,7 +39,6 @@ const firebaseConfig = {
 // =====================================================
 
 const app = initializeApp(firebaseConfig);
-
 const auth = getAuth(app);
 const database = getDatabase(app);
 
@@ -57,6 +56,13 @@ const loginSection = document.getElementById("firebaseLogin");
 
 const connectButton = document.getElementById("connectButton");
 
+const alertList = document.getElementById("alertList");
+const alertCount = document.getElementById("alertCount");
+const notificationButton =
+    document.getElementById("enableNotifications");
+const notificationStatus =
+    document.getElementById("notificationStatus");
+
 
 // =====================================================
 // 4. HELPER FUNCTIONS
@@ -70,7 +76,6 @@ function updateText(id, value) {
     }
 }
 
-
 function formatNumber(value, decimals = 1) {
     const number = Number(value);
 
@@ -81,9 +86,7 @@ function formatNumber(value, decimals = 1) {
     return number.toFixed(decimals);
 }
 
-
 function updateConnectionStatus(connected, message = "") {
-
     const badge = document.getElementById("connectionBadge");
 
     if (badge) {
@@ -113,26 +116,40 @@ function updateConnectionStatus(connected, message = "") {
     );
 }
 
-// =====================================================
-// BEEBOT ALERT SYSTEM
-// =====================================================
 
-const alertList = document.getElementById("alertList");
-const alertCount = document.getElementById("alertCount");
-const notificationButton =
-    document.getElementById("enableNotifications");
-const notificationStatus =
-    document.getElementById("notificationStatus");
+// =====================================================
+// 5. BEEBOT ALERT SYSTEM
+// =====================================================
 
 let activeAlerts = {};
 let lastSensorUpdate = 0;
 let offlineAlertActive = false;
 
+function updateAlertCount() {
+    if (!alertCount) return;
+
+    const count = Object.values(activeAlerts)
+        .filter(Boolean).length;
+
+    alertCount.textContent = count;
+}
+
 function addAlert(title, message, severity = "warning", active = true) {
     if (!alertList) return;
 
+    // Remove the initial empty message
+    const emptyMessage = alertList.querySelector(".empty-alert-message");
+
+    if (emptyMessage) {
+        emptyMessage.remove();
+    }
+
     const item = document.createElement("div");
-    item.className = "beebot-alert " + severity;
+    item.className = `beebot-alert ${severity}`;
+
+    if (!active) {
+        item.classList.add("resolved");
+    }
 
     const heading = document.createElement("strong");
     heading.textContent = title;
@@ -144,14 +161,9 @@ function addAlert(title, message, severity = "warning", active = true) {
     time.textContent = new Date().toLocaleString();
 
     item.append(heading, description, time);
-
-    if (!active) {
-        item.classList.add("resolved");
-    }
-
     alertList.prepend(item);
 
-    // Keep the latest 30 alert entries
+    // Keep only the latest 30 entries
     while (alertList.children.length > 30) {
         alertList.removeChild(alertList.lastChild);
     }
@@ -159,27 +171,56 @@ function addAlert(title, message, severity = "warning", active = true) {
     updateAlertCount();
 }
 
-function updateAlertCount() {
-    if (alertCount) {
-        alertCount.textContent = Object.values(activeAlerts)
-            .filter(Boolean).length;
+function sendBrowserNotification(title, message) {
+    if (!("Notification" in window)) return;
+
+    if (Notification.permission !== "granted") return;
+
+    const options = {
+        body: message,
+        icon: "./icons/beebot-192.png",
+        badge: "./icons/beebot-192.png",
+        tag: "beebot-" + title.toLowerCase().replace(/\s+/g, "-"),
+        renotify: false
+    };
+
+    // Use the service worker when available
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.ready
+            .then(registration => {
+                return registration.showNotification(title, options);
+            })
+            .catch(error => {
+                console.error("Notification error:", error);
+            });
+    } else {
+        new Notification(title, options);
     }
 }
 
-function setAlert(key, condition, title, message, severity = "warning") {
+function setAlert(
+    key,
+    condition,
+    title,
+    message,
+    severity = "warning"
+) {
     const wasActive = !!activeAlerts[key];
 
+    // Trigger only when the alert changes from inactive to active
     if (condition && !wasActive) {
         activeAlerts[key] = true;
 
         addAlert(title, message, severity, true);
         sendBrowserNotification(title, message);
+    }
 
-    } else if (!condition && wasActive) {
+    // Add a resolved entry when the condition clears
+    else if (!condition && wasActive) {
         activeAlerts[key] = false;
 
         addAlert(
-            title + " — Resolved",
+            title + " - Resolved",
             "The condition has returned to normal.",
             "success",
             false
@@ -189,12 +230,18 @@ function setAlert(key, condition, title, message, severity = "warning") {
     updateAlertCount();
 }
 
-// Request notification permission from the user's click
+
+// =====================================================
+// 6. BROWSER NOTIFICATION PERMISSION
+// =====================================================
+
 if (notificationButton) {
     notificationButton.addEventListener("click", async () => {
         if (!("Notification" in window)) {
-            notificationStatus.textContent =
-                "This browser does not support notifications.";
+            updateText(
+                "notificationStatus",
+                "This browser does not support notifications."
+            );
             return;
         }
 
@@ -202,52 +249,72 @@ if (notificationButton) {
             const permission = await Notification.requestPermission();
 
             if (permission === "granted") {
-                notificationStatus.textContent =
-                    "Browser notifications enabled!";
+                updateText(
+                    "notificationStatus",
+                    "Browser notifications enabled!"
+                );
+
+                notificationButton.textContent =
+                    "Notifications Enabled";
+
+                notificationButton.disabled = true;
+
+            } else if (permission === "denied") {
+                updateText(
+                    "notificationStatus",
+                    "Notifications blocked. Check your browser site settings."
+                );
+
             } else {
-                notificationStatus.textContent =
-                    "Notifications were not permitted. Check browser settings.";
+                updateText(
+                    "notificationStatus",
+                    "Notification permission was not granted."
+                );
             }
+
         } catch (error) {
-            notificationStatus.textContent =
-                "Unable to enable notifications.";
-            console.error(error);
+            console.error("Notification permission error:", error);
+
+            updateText(
+                "notificationStatus",
+                "Unable to enable browser notifications."
+            );
         }
     });
-}
 
-// Send a notification when an alert is triggered
-function sendBrowserNotification(title, message) {
-    if (!("Notification" in window)) return;
-    if (Notification.permission !== "granted") return;
+    // Display current permission state
+    if ("Notification" in window) {
+        if (Notification.permission === "granted") {
+            updateText(
+                "notificationStatus",
+                "Browser notifications are enabled."
+            );
+            notificationButton.textContent = "Notifications Enabled";
+            notificationButton.disabled = true;
 
-    if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.ready
-            .then(registration => {
-                return registration.showNotification(title, {
-                    body: message,
-                    icon: "./icons/beebot-192.png",
-                    badge: "./icons/beebot-192.png",
-                    tag: title,
-                    renotify: false
-                });
-            })
-            .catch(error => {
-                console.error("Notification error:", error);
-            });
-    } else {
-        new Notification(title, { body: message });
+        } else if (Notification.permission === "denied") {
+            updateText(
+                "notificationStatus",
+                "Notifications are blocked in browser settings."
+            );
+        }
     }
 }
 
-// Check whether Firebase data has stopped updating
+
+// =====================================================
+// 7. OFFLINE MONITOR
+// =====================================================
+
 setInterval(() => {
+    // Wait until the first sensor reading arrives
     if (!lastSensorUpdate) return;
 
     const offline = Date.now() - lastSensorUpdate > 15000;
 
     if (offline && !offlineAlertActive) {
         offlineAlertActive = true;
+
         updateConnectionStatus(false, "No recent sensor data");
         updateText("deviceStatus", "Offline");
 
@@ -261,6 +328,7 @@ setInterval(() => {
 
     } else if (!offline && offlineAlertActive) {
         offlineAlertActive = false;
+
         updateConnectionStatus(true, "Connected to Firebase");
         updateText("deviceStatus", "Data received");
 
@@ -272,19 +340,22 @@ setInterval(() => {
             "danger"
         );
     }
+
 }, 5000);
 
 
 // =====================================================
-// 5. UPDATE SENSOR READINGS
+// 8. UPDATE SENSOR READINGS
 // =====================================================
 
 function updateSensorReadings(data) {
-
     if (!data) {
         updateText("deviceStatus", "No sensor data");
         return;
     }
+
+    // Record the latest sensor update
+    lastSensorUpdate = Date.now();
 
     // Temperature
     if (data.insideTemp !== undefined) {
@@ -318,7 +389,6 @@ function updateSensorReadings(data) {
 
     // Hive weight
     if (data.weight !== undefined) {
-
         let weight = Number(data.weight);
 
         if (Number.isFinite(weight)) {
@@ -360,17 +430,56 @@ function updateSensorReadings(data) {
     updateText("lastUpdated", new Date().toLocaleTimeString());
 
     updateConnectionStatus(true, "Connected to Firebase");
+
+    // Clear offline state if data has returned
+    if (offlineAlertActive) {
+        offlineAlertActive = false;
+
+        setAlert(
+            "offline",
+            false,
+            "BeeBot Offline",
+            "",
+            "danger"
+        );
+    }
+
+    // ---------------------------------------------
+    // ALERT 1: HIGH INSIDE TEMPERATURE
+    // ---------------------------------------------
+
+    const insideTemperature = Number(data.insideTemp);
+
+    setAlert(
+        "temperature",
+        Number.isFinite(insideTemperature) &&
+            insideTemperature > 36,
+        "High Hive Temperature",
+        "Inside temperature is above 36°C.",
+        "danger"
+    );
+
+    // ---------------------------------------------
+    // ALERT 2: HIGH SOUND LEVEL
+    // ---------------------------------------------
+
+    setAlert(
+        "sound",
+        String(data.soundState || "").toUpperCase() === "ALARM",
+        "Hive Sound Alert",
+        "The microphone has detected an ALARM-level sound.",
+        "warning"
+    );
 }
 
 
 // =====================================================
-// 6. READ LIVE DATA FROM FIREBASE
+// 9. READ LIVE DATA FROM FIREBASE
 // =====================================================
 
 let stopSensorListener = null;
 
 function startFirebaseListener() {
-
     // Remove any previous listener
     if (stopSensorListener) {
         stopSensorListener();
@@ -386,9 +495,7 @@ function startFirebaseListener() {
         sensorReference,
 
         (snapshot) => {
-
             if (snapshot.exists()) {
-
                 const sensorData = snapshot.val();
 
                 console.log("BeeBot sensor data:", sensorData);
@@ -396,7 +503,6 @@ function startFirebaseListener() {
                 updateSensorReadings(sensorData);
 
             } else {
-
                 updateConnectionStatus(
                     true,
                     "Firebase connected, but no sensor data found"
@@ -407,7 +513,6 @@ function startFirebaseListener() {
         },
 
         (error) => {
-
             console.error("Firebase read error:", error);
 
             updateConnectionStatus(
@@ -422,13 +527,11 @@ function startFirebaseListener() {
 
 
 // =====================================================
-// 7. FIREBASE LOGIN
+// 10. FIREBASE LOGIN
 // =====================================================
 
 if (loginForm) {
-
     loginForm.addEventListener("submit", async (event) => {
-
         event.preventDefault();
 
         const email = emailInput.value.trim();
@@ -446,7 +549,6 @@ if (loginForm) {
         loginMessage.textContent = "";
 
         try {
-
             await signInWithEmailAndPassword(
                 auth,
                 email,
@@ -458,31 +560,25 @@ if (loginForm) {
             passwordInput.value = "";
 
         } catch (error) {
-
             console.error("Firebase login error:", error);
 
             loginMessage.textContent =
                 "Login failed: " + error.message;
 
         } finally {
-
             loginButton.disabled = false;
             loginButton.textContent = "Sign In";
         }
-
     });
-
 }
 
 
 // =====================================================
-// 8. CHECK AUTHENTICATION STATUS
+// 11. CHECK AUTHENTICATION STATUS
 // =====================================================
 
 onAuthStateChanged(auth, (user) => {
-
     if (user) {
-
         console.log("BeeBot viewer authenticated.");
 
         if (loginSection) {
@@ -499,7 +595,6 @@ onAuthStateChanged(auth, (user) => {
         startFirebaseListener();
 
     } else {
-
         console.log("No Firebase user signed in.");
 
         if (loginSection) {
@@ -511,6 +606,11 @@ onAuthStateChanged(auth, (user) => {
             stopSensorListener = null;
         }
 
+        lastSensorUpdate = 0;
+        offlineAlertActive = false;
+        activeAlerts = {};
+        updateAlertCount();
+
         updateConnectionStatus(
             false,
             "Please sign in to Firebase"
@@ -518,36 +618,49 @@ onAuthStateChanged(auth, (user) => {
 
         updateText("deviceStatus", "Offline");
         updateText("dataSource", "Waiting for login");
-
     }
-
 });
 
 
 // =====================================================
-// 9. LOCAL ESP32 BUTTON
+// 12. LOCAL ESP32 BUTTON
 // Firebase is now the dashboard's data connection.
 // =====================================================
 
 if (connectButton) {
-
     connectButton.addEventListener("click", () => {
-
         if (auth.currentUser) {
-
             alert(
                 "BeeBot is using Firebase now. " +
                 "You do not need to enter the ESP32 IP address."
             );
-
         } else {
-
             alert("Please sign in to Firebase first.");
-
         }
-
     });
+}
 
+
+// =====================================================
+// 13. SERVICE WORKER
+// =====================================================
+
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js")
+            .then((registration) => {
+                console.log(
+                    "BeeBot service worker registered:",
+                    registration.scope
+                );
+            })
+            .catch((error) => {
+                console.error(
+                    "Service worker registration failed:",
+                    error
+                );
+            });
+    });
 }
 
 
@@ -555,23 +668,6 @@ if (connectButton) {
 // BEEBOT CONNECT INITIALIZED
 // =====================================================
 
-console.log("BeeBot Connect Firebase integration initialized.");
-
-// Register BeeBot Connect service worker
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
-      .then((registration) => {
-        console.log(
-          "BeeBot service worker registered:",
-          registration.scope
-        );
-      })
-      .catch((error) => {
-        console.error(
-          "Service worker registration failed:",
-          error
-        );
-      });
-  });
-}
+console.log(
+    "BeeBot Connect Firebase integration and alerts initialized."
+);
